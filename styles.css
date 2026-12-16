@@ -146,10 +146,12 @@ input[type="date"].table-control { color: #53667f; }
 .file-names:empty { display: none; }
 .row-remove { display: inline-grid; place-items: center; width: 25px; height: 25px; color: #a0adbb; background: transparent; border: 0; border-radius: 5px; font-size: 17px; }
 .row-remove:hover { color: #dd6868; background: #fff0f0; }
-.row-review { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; color: #4385cd; background: #eff6ff; border: 1px solid #dceafb; border-radius: 5px; font-size: 9px; white-space: nowrap; }
-.row-review:hover { color: #276eb6; background: #e5f1ff; border-color: #c5ddf6; }
-.row-review:disabled { color: #aab6c4; background: #f6f8fb; border-color: #e8edf3; cursor: not-allowed; }
-.row-review svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.row-review-status { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 5px; font-size: 9px; white-space: nowrap; }
+.row-review-status svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.row-review-status.is-error { color: #d94f55; background: #fff1f1; border: 1px solid #f5cdcf; cursor: pointer; }
+.row-review-status.is-error:hover { color: #b92e35; background: #ffe7e8; }
+.row-review-status.is-pass { color: #26986b; background: #eaf8f1; border: 1px solid #caebda; }
+.review-pending { color: #aab6c4; }
 .review-dialog-content { max-height: 45vh; overflow: auto; padding: 12px; border: 1px solid #e8eef5; border-radius: 7px; color: #60728a; background: #f8fafd; font: 11px/1.7 'Segoe UI', 'Microsoft YaHei', sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cost-center-dialog { width: min(780px, calc(100% - 28px)); max-width: 780px; max-height: min(720px, calc(100% - 28px)); padding: 0; overflow: hidden; border: 1px solid #d8e0e9; border-radius: 9px; color: #526278; box-shadow: 0 22px 70px rgba(20,42,70,.24); }
 .cost-center-dialog::backdrop { background: rgba(25,35,48,.48); }

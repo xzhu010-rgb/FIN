@@ -127,6 +127,38 @@
       </main>
     </div>
 
+    <dialog class="cost-center-dialog" id="costCenterDialog" aria-labelledby="costCenterTitle">
+      <div class="picker-header">
+        <div class="picker-title"><span class="picker-title-icon">✿</span><h2 id="costCenterTitle">成本中心</h2></div>
+        <button class="dialog-close" id="closeCostCenter" type="button" aria-label="关闭">×</button>
+      </div>
+      <form class="picker-search" id="costCenterSearchForm">
+        <label for="costCenterSearch">成本中心名称：</label>
+        <input id="costCenterSearch" type="search" autocomplete="off" />
+        <input id="costCenterCodeSearch" class="advanced-code-search" type="search" placeholder="成本中心编码" hidden />
+        <button class="button button-primary" type="submit">搜索</button>
+        <button class="button button-secondary" id="toggleAdvancedSearch" type="button">高级搜索</button>
+      </form>
+      <div class="picker-table-wrap">
+        <table class="picker-table">
+          <thead><tr><th>成本中心名称</th><th>成本中心编码</th></tr></thead>
+          <tbody id="costCenterOptions"></tbody>
+        </table>
+      </div>
+      <div class="picker-pagination">
+        <span id="costCenterCount">共 67 条</span>
+        <button type="button" data-page="first" aria-label="第一页">«</button>
+        <button type="button" data-page="prev" aria-label="上一页">‹</button>
+        <span class="page-indicator"><b id="costCenterPage">第1</b> / <span id="costCenterPages">7页</span></span>
+        <button type="button" data-page="next" aria-label="下一页">›</button>
+        <button type="button" data-page="last" aria-label="最后一页">»</button>
+      </div>
+      <div class="picker-footer">
+        <button class="button button-secondary" id="clearCostCenter" type="button">清除</button>
+        <button class="button button-secondary" id="cancelCostCenter" type="button">取消</button>
+      </div>
+    </dialog>
+
     <dialog class="help-dialog" id="helpDialog">
       <form method="dialog"><button class="dialog-close" aria-label="关闭">×</button></form>
       <div class="dialog-icon">?</div>

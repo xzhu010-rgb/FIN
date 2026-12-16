@@ -87,7 +87,7 @@
         <td><div class="amount-wrap"><input class="table-control amount-control" data-field="reimbursedAmount" type="number" min="0" step="0.01" required value="${escapeHTML(row.reimbursedAmount)}" placeholder="0.00" aria-label="实际报销金额" /></div></td>
         <td>${uploadCell(row, 'attachments', '上传附件')}</td>
         <td>${uploadCell(row, 'invoiceAttachments', '上传发票', true)}</td>
-        <td><button class="row-review" type="button" data-review-row="${row.id}" aria-label="查看第 ${index + 1} 行 AI 审查结果" title="查看 AI 审查结果" ${Object.hasOwn(aiReviewResults, row.id) ? '' : 'disabled'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5Z"/><circle cx="10" cy="10" r="2.2"/></svg><span>查看</span></button></td>
+        <td>${renderReviewStatus(row.id, index)}</td>
       </tr>`).join('');
 
     selectAll.checked = rows.length > 0 && rows.every((row) => selected.has(row.id));
@@ -135,6 +135,24 @@
     return ![row.invoiceNo, row.expenseDate, row.projectCode, row.expenseCategory, row.reimbursementItem,
       row.costCenter, row.costCenterCode, row.description, row.relatedWorkflow, row.grossAmount, row.reimbursedAmount].some((value) => String(value ?? '').trim())
       && row.attachments.length === 0 && row.invoiceAttachments.length === 0;
+  }
+
+  function renderReviewStatus(rowId, index) {
+    if (!Object.hasOwn(aiReviewResults, rowId)) return '<span class="review-pending">—</span>';
+    const result = aiReviewResults[rowId];
+    if (!hasReviewErrors(result)) return '<span class="row-review-status is-pass" title="AI审查通过"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9"/></svg><span>通过</span></span>';
+    return `<button class="row-review-status is-error" type="button" data-review-row="${rowId}" aria-label="查看第 ${index + 1} 行 AI 审查问题" title="查看 AI 审查问题"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.5m0 3h.01"/></svg><span>查看</span></button>`;
+  }
+
+  function hasReviewErrors(result) {
+    if (!result) return false;
+    if (Array.isArray(result)) return result.length > 0;
+    if (typeof result === 'string') return /error|failed|reject|不通过|异常|错误/i.test(result);
+    if (result.hasError === true || result.isError === true || result.passed === false || result.success === false) return true;
+    const status = String(result.status ?? result.conclusion ?? '').toLowerCase();
+    if (/error|failed|reject|不通过|异常|错误/.test(status)) return true;
+    if (/pass|success|通过|正常/.test(status)) return false;
+    return ['errors', 'issues', 'problems', 'violations'].some((key) => Array.isArray(result[key]) && result[key].length > 0);
   }
 
   function updateTotals() {
@@ -352,15 +370,16 @@
     }
     try {
       const result = await event.response;
-      const resultItems = Array.isArray(result) ? result : result?.items;
+      const resultItems = Array.isArray(result) ? result : (result?.items ?? result?.results ?? result?.data?.items ?? result?.data?.results);
       if (Array.isArray(resultItems)) {
         resultItems.forEach((item, index) => {
-          const id = item.rowId ?? item.id ?? reviewRows[index]?.id;
+          const id = item.rowId ?? item.detailId ?? item.id ?? reviewRows[index]?.id;
           if (id) aiReviewResults[id] = item.result ?? item;
         });
       }
       render();
-      showToast(`AI 审查完成，已收到 ${Object.keys(aiReviewResults).length} 条明细结果`);
+      const failures = Object.values(aiReviewResults).filter(hasReviewErrors).length;
+      showToast(failures ? `AI 审查完成，${failures} 条明细发现问题` : `AI 审查完成，${Object.keys(aiReviewResults).length} 条明细均通过`);
     } catch (error) {
       showToast(error?.message || 'AI 审查服务调用失败');
     } finally {

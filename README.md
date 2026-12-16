@@ -9,9 +9,9 @@
 | 发票号码 | `invoiceNo` | 发票代码或号码 |
 | 费用日期 | `expenseDate` | `YYYY-MM-DD` |
 | 项目编号 | `projectCode` | 可选 |
-| 费用科目 | `expenseCategory` | 下拉选项，枚举值待后端确认 |
+| 费用科目 | `expenseCategory` | 出差交通、出差住宿费、出差餐费、出差-其他、日常交通（驻地当地交通）、*交际费、日常餐费、*内部费用、外部参会费、外部培训费、行政类-办公用品、日常打印费、行政类-其他费用、清洁费、研发类零星采购、研发零星采购、通讯费、信息技术服务费、日常维修、车辆费用（公司公务车）、工会经费 |
 | 报销项目 | `reimbursementItem` | 下拉选项，枚举值待后端确认 |
-| 成本中心 | `costCenter` | 下拉选项，枚举值待后端确认 |
+| 成本中心 | `costCenter`、`costCenterCode` | 67 项名称与编码；名称搜索、编码高级搜索、分页选择 |
 | 费用说明 | `description` | 文本 |
 | 关联流程 | `relatedWorkflow` | 流程编号或名称 |
 | 含税金额 | `grossAmount` | 数字，人民币元 |

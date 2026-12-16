@@ -1,13 +1,28 @@
 (() => {
-  const categories = ['差旅费', '办公费', '业务招待费', '会议费', '交通费', '培训费', '其他'];
+  const categories = [
+    '出差交通', '出差住宿费', '出差餐费', '出差-其他', '日常交通（驻地当地交通）', '*交际费', '日常餐费',
+    '*内部费用', '外部参会费', '外部培训费', '行政类-办公用品', '日常打印费', '行政类-其他费用', '清洁费',
+    '研发类零星采购', '研发零星采购', '通讯费', '信息技术服务费', '日常维修', '车辆费用（公司公务车）', '工会经费',
+  ];
   const reimbursementItems = ['交通费', '住宿费', '餐饮费', '办公用品', '会议费', '其他'];
-  const costCenters = ['管理中心', '研发中心', '销售中心', '市场中心', '运营中心', '其他'];
+  const costCenters = [
+    ['HK Office', 'G2009'], ['SEA', 'G2008'], ['Translational Medicine', 'R2007'], ['QA-GCP', 'G2007'], ['QA-GSP', 'G2006'], ['QA-GMP', 'G2005'], ['Finance - Tax', 'G3002'], ['North 5', 'S2015'], ['North 4', 'S2014'], ['North 3', 'S2013'],
+    ['North 2', 'S2012'], ['North 1', 'S2011'], ['South 6', 'S2010'], ['South 5', 'S2009'], ['South 4', 'S2008'], ['South 3', 'S2007'], ['South 2', 'S2006'], ['South 1', 'S2005'], ['North Sales', 'S2003'], ['South Sales', 'S2004'],
+    ['S&M Marketing', 'S2002'], ['S&M Office', 'S2001'], ['Medicinal Chemistry', 'R1006'], ['工会', 'G6000'], ['US Site', 'G7000'], ['Regulatory Affairs', 'R2005'], ['Quality Assurance', 'C2001'], ['RDT', 'R1002'], ['PR and Media Relation', 'G1004'], ['PV', 'R1004'],
+    ['Supply Chain', 'S1003'], ['Commercial & Alliance', 'S1001'], ['PAB and Corporate Advisor', 'R1003'], ['Medical Science', 'R2003'], ['Medical Affairs', 'R2006'], ['Marketing Development', 'S1004'], ['Market Access', 'R1005'], ['IT', 'G1002'], ['Investor Relations (Local)', 'G1007'], ['Investor Relations', 'G5002'],
+    ['Intellectual Property', 'G1003'], ['Internal Audit', 'G1013'], ['Hua Plant', 'G8000'], ['HR', 'G4000'], ['Government Affairs', 'G1005'], ['Finance', 'G3000'], ['Facility - HK', 'G1011'], ['Facility - WH', 'G1010'], ['Facility - BJ', 'G1009'], ['Facility - SH', 'G1008'],
+    ['EHS', 'C1003'], ['Early Development', 'R1001'], ['Data Science', 'R2004'], ['Corporate Legal', 'G1006'], ['Regional Commercial', 'S1005'], ['Commercial Operation', 'S1002'], ['GTO', 'C3001'], ['PP R&D', 'C1001'], ['Clinical Science', 'R2002'], ['Clinical Operation', 'R2001'],
+    ['US BD', 'G5001'], ['BODA', 'G1001'], ['Business Development', 'G1012'], ['Corporate Operation - HK', 'G2004'], ['Corporate Operation - WH', 'G2003'], ['Corporate Operation - BJ', 'G2002'], ['Corporate Operation - SH', 'G2001'],
+  ].map(([name, code]) => ({ name, code }));
   const rowsElement = document.getElementById('expenseRows');
   const tableScroll = document.getElementById('tableScroll');
   const selectAll = document.getElementById('selectAll');
   const selected = new Set();
   let rows = [createRow()];
   let aiReviewResults = {};
+  let activeCostCenterRowId = null;
+  let costCenterPage = 1;
+  let filteredCostCenters = [...costCenters];
   let toastTimer;
 
   function createRow(source = {}) {
@@ -19,6 +34,7 @@
       expenseCategory: source.expenseCategory || '',
       reimbursementItem: source.reimbursementItem || '',
       costCenter: source.costCenter || '',
+      costCenterCode: source.costCenterCode || '',
       description: source.description || '',
       relatedWorkflow: source.relatedWorkflow || '',
       grossAmount: source.grossAmount ?? '',
@@ -64,7 +80,7 @@
         <td><input class="table-control" data-field="projectCode" required value="${escapeHTML(row.projectCode)}" placeholder="项目编号" aria-label="项目编号" /></td>
         <td><select class="table-control" data-field="expenseCategory" required aria-label="费用科目">${options(categories, row.expenseCategory, '请选择科目')}</select></td>
         <td><select class="table-control" data-field="reimbursementItem" required aria-label="报销项目">${options(reimbursementItems, row.reimbursementItem, '请选择项目')}</select></td>
-        <td><select class="table-control" data-field="costCenter" required aria-label="成本中心">${options(costCenters, row.costCenter, '请选择中心')}</select></td>
+        <td><button class="table-control center-picker" type="button" data-open-cost-center="${row.id}" aria-required="true" aria-label="选择成本中心">${row.costCenter ? `${escapeHTML(row.costCenter)}${row.costCenterCode ? ` · ${escapeHTML(row.costCenterCode)}` : ''}` : '<span>请选择中心</span>'}<span class="picker-chevron">⌄</span></button></td>
         <td><input class="table-control" data-field="description" required value="${escapeHTML(row.description)}" placeholder="请说明费用用途" aria-label="费用说明" /></td>
         <td><input class="table-control" data-field="relatedWorkflow" required value="${escapeHTML(row.relatedWorkflow)}" placeholder="流程编号 / 名称" aria-label="关联流程" /></td>
         <td><div class="amount-wrap"><input class="table-control amount-control" data-field="grossAmount" type="number" min="0" step="0.01" required value="${escapeHTML(row.grossAmount)}" placeholder="0.00" aria-label="含税金额" /></div></td>
@@ -80,6 +96,32 @@
     updateTotals();
   }
 
+  function renderCostCenterOptions() {
+    const pageSize = 10;
+    const pageCount = Math.max(1, Math.ceil(filteredCostCenters.length / pageSize));
+    costCenterPage = Math.min(Math.max(1, costCenterPage), pageCount);
+    const start = (costCenterPage - 1) * pageSize;
+    const pageItems = filteredCostCenters.slice(start, start + pageSize);
+    document.getElementById('costCenterOptions').innerHTML = pageItems.length
+      ? pageItems.map((center) => `<tr data-center-name="${escapeHTML(center.name)}" data-center-code="${escapeHTML(center.code)}"><td>${escapeHTML(center.name)}</td><td>${escapeHTML(center.code)}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="no-centers">没有匹配的成本中心</td></tr>';
+    document.getElementById('costCenterCount').textContent = `共 ${filteredCostCenters.length} 条`;
+    document.getElementById('costCenterPage').textContent = `第${costCenterPage}`;
+    document.getElementById('costCenterPages').textContent = `${pageCount}页`;
+    document.querySelectorAll('[data-page]').forEach((button) => {
+      const action = button.dataset.page;
+      button.disabled = (action === 'first' || action === 'prev') ? costCenterPage === 1 : costCenterPage === pageCount;
+    });
+  }
+
+  function searchCostCenters() {
+    const nameQuery = document.getElementById('costCenterSearch').value.trim().toLowerCase();
+    const codeQuery = document.getElementById('costCenterCodeSearch').value.trim().toLowerCase();
+    filteredCostCenters = costCenters.filter((center) => center.name.toLowerCase().includes(nameQuery) && center.code.toLowerCase().includes(codeQuery));
+    costCenterPage = 1;
+    renderCostCenterOptions();
+  }
+
   function number(value) {
     const parsed = Number.parseFloat(value);
     return Number.isFinite(parsed) ? parsed : 0;
@@ -91,7 +133,7 @@
 
   function isRowEmpty(row) {
     return ![row.invoiceNo, row.expenseDate, row.projectCode, row.expenseCategory, row.reimbursementItem,
-      row.costCenter, row.description, row.relatedWorkflow, row.grossAmount, row.reimbursedAmount].some((value) => String(value ?? '').trim())
+      row.costCenter, row.costCenterCode, row.description, row.relatedWorkflow, row.grossAmount, row.reimbursedAmount].some((value) => String(value ?? '').trim())
       && row.attachments.length === 0 && row.invoiceAttachments.length === 0;
   }
 
@@ -116,6 +158,7 @@
         expenseCategory: row.expenseCategory,
         reimbursementItem: row.reimbursementItem,
         costCenter: row.costCenter,
+        costCenterCode: row.costCenterCode,
         description: row.description.trim(),
         relatedWorkflow: row.relatedWorkflow.trim(),
         grossAmount: number(row.grossAmount),
@@ -223,6 +266,18 @@
   });
 
   rowsElement.addEventListener('click', (event) => {
+    const costCenterButton = event.target.closest('[data-open-cost-center]');
+    if (costCenterButton) {
+      activeCostCenterRowId = costCenterButton.dataset.openCostCenter;
+      document.getElementById('costCenterSearch').value = '';
+      document.getElementById('costCenterCodeSearch').value = '';
+      document.getElementById('costCenterCodeSearch').hidden = true;
+      filteredCostCenters = [...costCenters];
+      costCenterPage = 1;
+      renderCostCenterOptions();
+      document.getElementById('costCenterDialog').showModal();
+      return;
+    }
     const reviewButton = event.target.closest('[data-review-row]');
     if (reviewButton) {
       const result = aiReviewResults[reviewButton.dataset.reviewRow];
@@ -321,6 +376,50 @@
   });
   document.getElementById('closeHelp').addEventListener('click', () => helpDialog.close());
   document.getElementById('closeRowReview').addEventListener('click', () => document.getElementById('rowReviewDialog').close());
+  const costCenterDialog = document.getElementById('costCenterDialog');
+  document.getElementById('closeCostCenter').addEventListener('click', () => costCenterDialog.close());
+  document.getElementById('cancelCostCenter').addEventListener('click', () => costCenterDialog.close());
+  document.getElementById('costCenterSearchForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    searchCostCenters();
+  });
+  document.getElementById('toggleAdvancedSearch').addEventListener('click', () => {
+    const codeSearch = document.getElementById('costCenterCodeSearch');
+    codeSearch.hidden = !codeSearch.hidden;
+    if (!codeSearch.hidden) codeSearch.focus();
+  });
+  document.getElementById('costCenterOptions').addEventListener('click', (event) => {
+    const option = event.target.closest('[data-center-code]');
+    if (!option || !activeCostCenterRowId) return;
+    const row = rows.find((item) => item.id === activeCostCenterRowId);
+    if (row) {
+      row.costCenter = option.dataset.centerName;
+      row.costCenterCode = option.dataset.centerCode;
+      aiReviewResults = {};
+      render();
+    }
+    costCenterDialog.close();
+  });
+  document.getElementById('clearCostCenter').addEventListener('click', () => {
+    const row = rows.find((item) => item.id === activeCostCenterRowId);
+    if (row) {
+      row.costCenter = '';
+      row.costCenterCode = '';
+      aiReviewResults = {};
+      render();
+    }
+    costCenterDialog.close();
+  });
+  document.querySelector('.picker-pagination').addEventListener('click', (event) => {
+    const action = event.target.closest('[data-page]')?.dataset.page;
+    if (!action) return;
+    const max = Math.max(1, Math.ceil(filteredCostCenters.length / 10));
+    if (action === 'first') costCenterPage = 1;
+    if (action === 'prev') costCenterPage -= 1;
+    if (action === 'next') costCenterPage += 1;
+    if (action === 'last') costCenterPage = max;
+    renderCostCenterOptions();
+  });
   document.querySelectorAll('[data-tip]').forEach((button) => {
     button.addEventListener('click', () => showToast(button.dataset.tip));
   });
